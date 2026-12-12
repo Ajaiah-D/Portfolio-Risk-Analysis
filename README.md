@@ -59,7 +59,7 @@ Data is ingested once and refreshed forward daily. The Streamlit app itself neve
 
 ## Data
 
-**Source.** Prices come from Yahoo Finance, through the `yfinance` library, and from nowhere else. Yahoo's data is intended for personal use; this app is a non-commercial portfolio project. Every active ticker was re-downloaded from Yahoo on 2026-10-14 (`scripts/rebuild_history.py`); the 15 delisted tickers keep their older history, part of which was loaded from Massive.com before that. Sector descriptions in the exposure chart also date from the Massive.com load.
+**Source.** Prices come from Yahoo Finance, through the `yfinance` library, and from nowhere else. Yahoo's data is intended for personal use; this app is a non-commercial portfolio project. Every active ticker was re-downloaded from Yahoo on 2026-10-14 (`scripts/rebuild_history.py`); the 16 delisted tickers keep their older history, part of which was loaded from Massive.com before that. Sector descriptions in the exposure chart also date from the Massive.com load.
 
 **Universe.** Today's S&P 500 constituents (`tickers/constituents.csv`), 31 ETFs, and 9 index mutual funds (`tickers/mutual_funds.csv`): FXAIX, FSKAX, FZROX, FTIHX, FXNAX (Fidelity) and VFIAX, VTSAX, VTIAX, VBTLX (Vanguard). History starts 2020-01-02 for all of them.
 
@@ -160,7 +160,7 @@ All prices are split- and dividend-adjusted closes, so every return in the app i
 
 **Known data limitations:**
 
-- **Delisted tickers can't be analysed.** 15 symbols (see `tickers/delisted.csv`) have no price feed after their last trading day. Some may have been renamed rather than delisted; the S&P 500 constituents list hasn't been refreshed to pick up new symbols.
+- **Delisted tickers can't be analysed.** 16 symbols (see `tickers/delisted.csv`) have no price feed after their last trading day. Some may have been renamed rather than delisted; the S&P 500 constituents list hasn't been refreshed to pick up new symbols.
 - **History for delisted tickers predates the repair.** They had no fresh download to restate from, so their stored history may still mix adjustment bases at the 2023-07-31 batch boundary (a small one-day error for dividend payers).
 - **Sector labels in the exposure chart are SIC descriptions** from Massive.com, not the GICS sectors used by the sidebar filter.
 - **Mutual funds have no sector.** Like ETFs, they appear as "Other / ETF" in the sector exposure chart.
