@@ -30,8 +30,17 @@ _CSS = """
 .hd h1.say { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.12; letter-spacing: -.03em; font-weight: 600; margin: 20px 0 10px; }
 .hd h2 { font-size: 18px; font-weight: 600; line-height: 1.4; }
 .hd .lead { font-size: 18px; max-width: 80ch; }
-.brand { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: 12px; }
-.st-key-nav { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+/* The menu shares the top strip with Streamlit's own buttons, which stay clickable on
+   the right. The negative margin undoes the page's top padding and one 1rem gap. */
+.brand { display: block; font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; margin-right: 28px; }
+.st-key-nav { min-height: 80px; margin: -4.5rem 0 16px; padding-right: 150px; gap: 8px; border-bottom: 1px solid var(--line); }
+.st-key-nav a { color: inherit; height: 80px; padding: 3px 16px 0; border-radius: 0; background: none !important; border-bottom: 3px solid transparent; }
+.st-key-nav a:hover { border-color: var(--line); }
+.st-key-nav a p { font-size: 18px; font-weight: 500; }
+.st-key-nav .st-key-nav_here a { border-color: var(--accent); }
+.st-key-nav .st-key-nav_here a p { font-weight: 700; }
+[data-testid="stHeader"], [data-testid="stToolbar"] { height: 80px; background: none; pointer-events: none; }
+[data-testid="stToolbar"] :is(a, button, [role="button"]) { pointer-events: auto; }
 .note { padding: 12px 0; border-top: 1px solid var(--line); } .note > b { display: block; }
 .hd table { width: 100%; border-collapse: collapse; border: 0; margin: 0; }
 .hd th, .hd td { padding: 10px 8px; border: 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
@@ -76,7 +85,11 @@ _CSS = """
   [data-testid="stColumn"]:has(.st-key-wb_mix) { order: 2; }
   [data-testid="stColumn"]:has([class*="st-key-card_"]):not(:has([data-testid="stColumn"])) { min-width: calc(50% - 8px); flex: 1 1 calc(50% - 8px); }
   [class*="st-key-card_"] button { padding: 10px 12px; }
-  .st-key-nav { gap: 4px; } .st-key-nav a { padding-inline: 6px; }
+  /* The name sits beside Streamlit's buttons, with the pages on their own row. */
+  .st-key-nav { padding-right: 0; gap: 0 4px; }
+  .st-key-nav > :first-child { flex: 1 0 100%; height: 60px; display: flex; align-items: center; }
+  .st-key-nav a { height: 48px; padding: 3px 12px 0; } .st-key-nav > :nth-child(2) a { padding-left: 0; }
+  [data-testid="stHeader"], [data-testid="stToolbar"] { height: 60px; }
 }
 /* Notices use the accent, not Streamlit's blue. */
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: none; color: inherit; border: 1px solid var(--line); border-left: 3px solid var(--accent); }

@@ -35,7 +35,9 @@ ready = storage.connect()
 with st.container(horizontal=True, vertical_alignment="center", key="nav"):
     st.html(f'<span class="brand">{NAME}</span>', width="content")
     for p in pages.values():
-        st.page_link(p, width="content")
+        here = p.url_path == current.url_path
+        with st.container(key="nav_here" if here else f"nav_{p.title}", width="content"):
+            st.page_link(p, width="content")
 
 if ready and shared and links.open_captured(storage.get()):
     links.go("workbench")
