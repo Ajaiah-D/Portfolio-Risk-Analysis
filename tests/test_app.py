@@ -195,3 +195,21 @@ def test_portfolio_with_a_mutual_fund_analyses_without_errors():
     assert len(at.tabs) == 6
     all_md = " ".join(str(m.value) for m in at.markdown)
     assert "Sharpe" in all_md
+
+
+def test_new_holding_shortens_the_period_and_says_so():
+    import sqlite3
+    conn = sqlite3.connect(DB)
+    row = conn.execute(
+        "SELECT ticker FROM daily_prices GROUP BY ticker "
+        "HAVING MIN(date) > '2023-01-01' AND MAX(date) = (SELECT MAX(date) FROM daily_prices)"
+    ).fetchone()
+    conn.close()
+    if row is None:
+        pytest.skip("no recently listed ticker in the database")
+    at = make_app()
+    at.query_params["t"] = f"AAPL,{row[0]}"
+    at.query_params["h"] = "5"
+    at.run()
+    assert not at.exception
+    assert any(row[0] in i.value and "less than" in i.value for i in at.info)

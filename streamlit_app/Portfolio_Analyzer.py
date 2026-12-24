@@ -1,4 +1,3 @@
-import datetime
 import hashlib
 import os
 import sqlite3
@@ -11,7 +10,7 @@ import streamlit as st
 
 sys.path.insert(0, ".")
 from data import helpers
-from metrics import core, optimize
+from metrics import core, history, optimize
 from scripts.symbols import load_delisted, load_mutual_funds
 from streamlit_app import allocation, charts, insights, interpret, style
 from streamlit_app.interpret import metric_card_html, style_asset_table, corr_cell_css
@@ -354,10 +353,8 @@ with st.sidebar:
     st.caption("Light or dark mode: open the ⋮ menu (top right) and pick Light, Dark, or System (matches your device).")
 
 # ── Dates ─────────────────────────────────────────────────────────────────────
-_days   = {"1Y": 365, "3Y": 1095, "5Y": 1825, "10Y": 3650}
-_buffer = {"1Y": 60,  "3Y": 120,  "5Y": 150,  "10Y": 200}
-end_date   = datetime.date.today()
-start_date = end_date - datetime.timedelta(days=_days[time_horizon] + _buffer[time_horizon])
+latest_date = helpers.latest_price_date()
+start_date = history.fetch_start(latest_date, time_horizon).date()
 
 # ── Header ────────────────────────────────────────────────────────────────────
 st.markdown(
@@ -412,7 +409,7 @@ tickers_list = list(dict.fromkeys(["SPY"] + user_picks))[:30]
 # ── Fetch + compute ───────────────────────────────────────────────────────────
 with st.spinner("Fetching data and computing metrics…"):
     try:
-        df = helpers.get_price_data(tickers_list, str(start_date), str(end_date))
+        df = helpers.get_price_data(tickers_list, str(start_date), latest_date)
     except Exception as e:
         st.error(f"Failed to load price data: {e}")
         st.stop()
@@ -446,6 +443,16 @@ with st.spinner("Fetching data and computing metrics…"):
             icon="⚠️",
         )
         st.stop()
+
+    # Exactly the period on the label, or less if a holding is newer than that.
+    window = history.price_window(df, time_horizon)
+    df = window.prices
+    period_note = ""
+    if window.limited_by:
+        _why = "the stored price history begins" if "SPY" in window.limited_by \
+            else f"prices for {', '.join(window.limited_by)} begin"
+        period_note = (f"This covers {window.start:%b %d, %Y} to {window.end:%b %d, %Y}, less than "
+                       f"the {_HORIZON_DISPLAY[time_horizon].lower()} selected, because {_why} then.")
 
     # ── Weights: the user's actual portfolio ──
     if weight_mode == CUSTOM_MODE and sum(amounts.get(t, 0) for t in held) > 0:
@@ -508,6 +515,9 @@ try:
 except Exception:
     pass
 
+if period_note:
+    st.info(period_note)
+
 # ── Info bar ──────────────────────────────────────────────────────────────────
 chips = " ".join(
     f'<span class="chip {"chip-bench" if t == "SPY" and t not in held else ""}">{t}'
@@ -518,7 +528,7 @@ chips = " ".join(
 st.markdown(
     f'<div class="info-bar">'
     f"<b>Portfolio</b> &nbsp; {chips} <br>"
-    f"<b>Period</b> &nbsp; {start_date} → {end_date} &nbsp;&nbsp;"
+    f"<b>Period</b> &nbsp; {window.start.date()} → {window.end.date()} &nbsp;&nbsp;"
     f"<b>Horizon</b> &nbsp; {_HORIZON_DISPLAY[time_horizon]} &nbsp;&nbsp;"
     f"<b>Risk-free rate</b> &nbsp; {rfr * 100:.1f}% &nbsp;&nbsp;"
     f"<b>Weighting</b> &nbsp; {weighting_desc}"
