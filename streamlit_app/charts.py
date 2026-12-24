@@ -236,7 +236,7 @@ def build_underwater_chart(port_r):
     """Drawdown-from-peak over time — shows when losses happened and how long
     recovery took, not just the single worst number."""
     cum = (1 + port_r).cumprod()
-    dd  = (cum / cum.cummax() - 1) * 100
+    dd  = (cum / cum.cummax().clip(lower=1.0) - 1) * 100   # same peak rule as core.max_drawdown
     trough_idx = dd.idxmin()
 
     fig = go.Figure()

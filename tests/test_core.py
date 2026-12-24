@@ -86,6 +86,12 @@ class TestDrawdown:
     def test_a_fall_on_the_first_day_counts(self):
         assert core.max_drawdown(pd.Series([-0.10, 0.05])) == pytest.approx(-0.10)
 
+    def test_underwater_chart_agrees_with_the_metric(self):
+        from streamlit_app import charts
+        r = pd.Series([-0.10, 0.05, 0.01], index=pd.date_range("2026-01-01", periods=3))
+        lowest = min(charts.build_underwater_chart(r).data[0].y)
+        assert lowest == pytest.approx(core.max_drawdown(r) * 100)
+
     def test_monotonic_up_has_zero_drawdown(self):
         r = pd.Series([0.01, 0.02, 0.005])
         assert core.max_drawdown(r) == pytest.approx(0.0)
