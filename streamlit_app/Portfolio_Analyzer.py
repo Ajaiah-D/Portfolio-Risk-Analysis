@@ -1,8 +1,6 @@
 import hashlib
-import os
 import sqlite3
 import sys
-import urllib.request
 
 import numpy as np
 import pandas as pd
@@ -12,7 +10,7 @@ sys.path.insert(0, ".")
 from data import helpers
 from metrics import core, history, optimize
 from scripts.symbols import load_delisted, load_mutual_funds
-from streamlit_app import allocation, charts, insights, interpret, style
+from streamlit_app import allocation, charts, data_access, insights, interpret, style
 from streamlit_app.interpret import metric_card_html, style_asset_table, corr_cell_css
 
 # ── Page config ───────────────────────────────────────────────────────────────
@@ -23,32 +21,20 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Bootstrap the price database on hosted deploys ───────────────────────────
-# The DB is gitignored (too large for GitHub and growing daily), so a fresh Streamlit
-# Cloud container starts with no database at all. If it's missing, pull the
-# rolling seed backup that scripts/refresh_prices.py + GitHub Actions keeps
-# updated daily (see .github/workflows/refresh_data.yml). No-op locally where
-# the DB already exists.
-DB_PATH = "data/portfolio_data.db"
-DB_SEED_URL = (
-    "https://github.com/Ajaiah-D/Portfolio-Risk-Analysis/"
-    "releases/download/data-seed/portfolio_data.db"
-)
+# ── Price database: download when missing, replace when out of date ──────────
+@st.cache_resource(ttl=3600, show_spinner="Checking price data…")
+def _sync_database():
+    status = data_access.sync()
+    if status == "downloaded":
+        st.cache_data.clear()
+    return status
 
 
-def _ensure_database():
-    if os.path.exists(DB_PATH) and os.path.getsize(DB_PATH) > 0:
-        return
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    with st.spinner("First-time setup: downloading price data (one time per session)…"):
-        try:
-            urllib.request.urlretrieve(DB_SEED_URL, DB_PATH)
-        except Exception as e:
-            st.error(f"Failed to download the price database: {e}")
-            st.stop()
-
-
-_ensure_database()
+try:
+    _sync_database()
+except data_access.DataUnavailable as e:
+    st.error(f"Failed to download the price database: {e}")
+    st.stop()
 
 # Light/dark is Streamlit's native theme (.streamlit/config.toml); this only
 # styles the app's own HTML cards.

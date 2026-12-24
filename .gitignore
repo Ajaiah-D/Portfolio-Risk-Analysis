@@ -24,3 +24,7 @@ Thumbs.db
 
 # Local pre-change snapshots (with revert scripts)
 backups/
+
+# Marks a price database the app downloaded itself (see streamlit_app/data_access.py)
+data/.downloaded
+data/portfolio_data.db.part
