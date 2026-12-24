@@ -4,6 +4,7 @@ The file keeps its original name because the deployed site points at it.
 Run with `python -m streamlit run streamlit_app/Portfolio_Analyzer.py`.
 """
 import sys
+from pathlib import Path
 
 import streamlit as st
 
@@ -12,8 +13,9 @@ from streamlit_app import data_access, links, market, storage, ui
 from streamlit_app.views import glossary, home, workbench
 
 NAME = "Holdings"
+ICON = Path(__file__).parent / "assets" / "icon.svg"
 
-st.set_page_config(page_title=NAME, page_icon="📊", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title=NAME, page_icon=str(ICON), layout="wide", initial_sidebar_state="collapsed")
 
 try:
     market.ensure_database()

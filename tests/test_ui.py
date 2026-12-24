@@ -25,3 +25,11 @@ def test_share_counts_stay_readable():
 def test_names_are_escaped():
     row = overview.Row("A", 1, 1, 1, 1, 0)
     assert "<script>" not in ui.holdings_html([row], {"A": "<script>"})
+
+
+def test_stylesheet_has_no_tags_inside():
+    # st.html silently drops the whole <style> block if anything in it, even a
+    # comment, looks like a tag. The page then loses all its styling.
+    import re
+    body = ui._CSS.strip().removeprefix("<style>").removesuffix("</style>")
+    assert not re.search(r"<[/!\w]", body)

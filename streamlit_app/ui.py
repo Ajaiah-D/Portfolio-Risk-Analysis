@@ -32,7 +32,13 @@ _CSS = """
 .hd .lead { font-size: 18px; max-width: 80ch; }
 /* The menu shares the top strip with Streamlit's own buttons, which stay clickable on
    the right. The negative margin undoes the page's top padding and one 1rem gap. */
-.brand { display: block; font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; margin-right: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; margin-right: 28px; }
+/* The logo: an H with a rising line for a crossbar. It is drawn here because st.html removes
+   inline drawings. The bars follow the text colour. assets/icon.svg is the same mark on a pink tile. */
+.brand::before { content: ""; width: 28px; height: 28px; flex: none; background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 24 24'%3E%3Cpath d='M10 20 22 11v6.5L10 26.5z' fill='%23fc88e5'/%3E%3C/svg%3E") center / 100% no-repeat,
+  linear-gradient(currentColor, currentColor) left bottom / 25% 70.8% no-repeat,
+  linear-gradient(currentColor, currentColor) right / 25% 100% no-repeat; }
 .st-key-nav { min-height: 80px; margin: -4.5rem 0 16px; padding-right: 150px; gap: 8px; border-bottom: 1px solid var(--line); }
 .st-key-nav a { color: inherit; height: 80px; padding: 3px 16px 0; border-radius: 0; background: none !important; border-bottom: 3px solid transparent; }
 .st-key-nav a:hover { border-color: var(--line); }
