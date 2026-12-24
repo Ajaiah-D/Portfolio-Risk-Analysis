@@ -41,6 +41,15 @@ def get_price_data(tickers, start_date, end_date):
     return df[['date', 'ticker', 'close', 'name', 'sector']]
 
 
+def latest_price_date():
+    """Newest date in the database, as YYYY-MM-DD."""
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        return conn.execute("SELECT MAX(date) FROM daily_prices").fetchone()[0]
+    finally:
+        conn.close()
+
+
 def find_ended_tickers(df, tickers, benchmark="SPY", grace_days=7):
     """Return {ticker: last_date} for tickers whose prices stop more than
     `grace_days` before the benchmark's last date in `df`.

@@ -42,11 +42,19 @@ class TestSharpe:
 
 
 class TestSortino:
-    def test_uses_downside_std_only(self, simple_returns):
-        r = simple_returns
-        downside = r[r < 0].std() * np.sqrt(252)
-        expected = (r.mean() * 252) / downside
-        assert core.sortino_ratio(r) == pytest.approx(expected)
+    def test_standard_downside_deviation(self, simple_returns):
+        # mean 0; shortfalls -0.02 and -0.01 over 5 days: sqrt(0.0005 / 5) = 0.01
+        r = simple_returns + 0.001          # mean 0.001, shortfalls -0.019, -0.009
+        downside = np.sqrt((0.019 ** 2 + 0.009 ** 2) / 5) * np.sqrt(252)
+        assert core.sortino_ratio(r) == pytest.approx(0.001 * 252 / downside)
+
+    def test_measures_shortfall_against_the_risk_free_rate(self):
+        r = pd.Series([0.0001, 0.0001, 0.0003])   # never negative, but below 5% a year
+        assert core.sortino_ratio(r, 0.0) != core.sortino_ratio(r, 0.05)
+        assert np.isfinite(core.sortino_ratio(r, 0.05))
+
+    def test_no_downside_is_nan_not_infinity(self):
+        assert np.isnan(core.sortino_ratio(pd.Series([0.01, 0.02])))
 
 
 class TestBeta:
@@ -74,6 +82,9 @@ class TestDrawdown:
         # 100 -> 110 -> 88 : drawdown = (88 - 110) / 110 = -0.2
         r = pd.Series([0.10, -0.20])
         assert core.max_drawdown(r) == pytest.approx(-0.20)
+
+    def test_a_fall_on_the_first_day_counts(self):
+        assert core.max_drawdown(pd.Series([-0.10, 0.05])) == pytest.approx(-0.10)
 
     def test_monotonic_up_has_zero_drawdown(self):
         r = pd.Series([0.01, 0.02, 0.005])
