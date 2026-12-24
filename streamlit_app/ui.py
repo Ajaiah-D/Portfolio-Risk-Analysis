@@ -6,11 +6,9 @@ which leaves dollar signs alone.
 """
 import html
 
-import plotly.graph_objects as go
 import streamlit as st
 
-PINK = "#fc88e5"
-GREY = "#8c8c94"
+from streamlit_app import figures
 
 _CSS = """
 <style>
@@ -34,9 +32,6 @@ _CSS = """
 .hd .lead { font-size: 18px; max-width: 80ch; }
 .brand { font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin-right: 12px; }
 .st-key-nav { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
-.nums { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); border-block: 1px solid var(--line); margin: 4px 0 16px; }
-.nums div { padding: 16px; } .nums div + div { border-left: 1px solid var(--line); } .nums div:first-child { padding-left: 0; }
-.nums b { display: block; font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; }
 .note { padding: 12px 0; border-top: 1px solid var(--line); } .note > b { display: block; }
 .hd table { width: 100%; border-collapse: collapse; border: 0; margin: 0; }
 .hd th, .hd td { padding: 10px 8px; border: 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
@@ -45,17 +40,48 @@ _CSS = """
 .bar { display: grid; grid-template-columns: 60px minmax(0,1fr) 84px; gap: 12px; align-items: center; padding: 6px 0; }
 .bar > span:last-child { text-align: right; }
 .tr { position: relative; height: 16px; } .tr i { position: absolute; top: 0; bottom: 0; border-radius: 1px; }
+.scroll { overflow-x: auto; }
+.hd table.heat th, .hd table.heat td { padding: 7px 6px; font-size: 14px; text-align: center; border: 1px solid transparent; }
+.bar.wide { grid-template-columns: minmax(0,190px) minmax(0,1fr) 48px; }
+.pair { padding: 8px 0; display: grid; grid-template-columns: 60px minmax(0,1fr) 48px; gap: 4px 12px; align-items: center; font-size: 14px; }
+.pair b { grid-row: span 2; font-size: 16px; } .pair i { display: block; height: 10px; border-radius: 1px; } .pair span { text-align: right; }
+.hd .big { font-size: clamp(40px, 5vw, 64px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; margin: 2px 0; }
+.hd .sum { font-size: clamp(22px, 2.4vw, 30px); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+
+/* Metric buttons: name, value, note. Cards stack them, rows put the value on the right. */
+[class*="st-key-card_"] button, [class*="st-key-row_"] button { justify-content: flex-start; text-align: left; height: 100%; }
+[class*="st-key-card_"] button *, [class*="st-key-row_"] button * { text-align: left; }
+[class*="st-key-card_"] button div, [class*="st-key-row_"] button div,
+[class*="st-key-card_"] button > div > span, [class*="st-key-row_"] button > div > span { width: 100%; justify-content: flex-start; }
+[class*="st-key-card_"] button { padding: 12px 16px; }
+[class*="st-key-card_"] button p { font-size: 14px; font-weight: 400; }
+[class*="st-key-card_"] button p strong { display: block; font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.3; }
+[class*="st-key-row_"] button { border-width: 0 0 1px; padding: 8px 0; background: none; }
+[class*="st-key-row_"] button p { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0 12px; font-size: 15px; }
+[class*="st-key-row_"] button p strong { text-align: right; font-weight: 600; }
+[class*="st-key-row_"] button p > :last-child { grid-column: 1 / -1; opacity: .7; }
+
+/* The Workbench's four views read as tabs, not as another filter. */
+.st-key-wb_view [role="radiogroup"] { gap: 24px; border-bottom: 1px solid var(--line); width: 100%; }
+.st-key-wb_view button[role="radio"] { border: 0; border-bottom: 3px solid transparent; background: none !important; padding: 8px 0; }
+.st-key-wb_view button[role="radio"][aria-checked="true"] { background: none !important; color: inherit !important; border-color: var(--accent); }
+.st-key-wb_view button[role="radio"][aria-checked="true"] p { font-weight: 600; }
+/* On a phone the results come first and the sliders below. */
+@media (max-width: 640px) {
+  [data-testid="stColumn"]:has(.st-key-wb_mix) { order: 2; }
+  [data-testid="stColumn"]:has([class*="st-key-card_"]):not(:has([data-testid="stColumn"])) { min-width: calc(50% - 8px); flex: 1 1 calc(50% - 8px); }
+  [class*="st-key-card_"] button { padding: 10px 12px; }
+  .st-key-nav { gap: 4px; } .st-key-nav a { padding-inline: 6px; }
+}
+/* Notices use the accent, not Streamlit's blue. */
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: none; color: inherit; border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+
 /* White on pink, or pink on white, is too faint to read. Streamlit has no
    setting for either, so these two rules name its buttons by their role. */
 button[kind="primary"], button[kind="primaryFormSubmit"] { color: #131315 !important; font-weight: 600; }
 button[role="radio"][aria-checked="true"] { background: var(--accent) !important; color: #131315 !important; }
 .hero-title.hero-title span, .gcard-tag.gcard-tag { color: inherit; }
-@media (max-width: 760px) {
-  .nums { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .nums div:nth-child(3) { border-left: 0; padding-left: 0; }
-  .nums div:nth-child(n+3) { border-top: 1px solid var(--line); }
-  .nums b { font-size: 24px; } .hd .o { display: none; }
-}
+@media (max-width: 760px) { .hd .o { display: none; } }
 </style>
 """
 
@@ -95,13 +121,6 @@ def move(v, text):
     return f'<span class="{"up" if v > 0 else "down"}">{"▲" if v > 0 else "▼"} {text}</span>'
 
 
-def numbers_html(items):
-    """items: (label, value, note)."""
-    return '<div class="nums">' + "".join(
-        f'<div><span class="m">{html.escape(a)}</span><b>{html.escape(b)}</b>'
-        f'<span class="m">{html.escape(c)}</span></div>' for a, b, c in items) + "</div>"
-
-
 def holdings_html(rows, names):
     body = "".join(
         f'<tr><td><b>{html.escape(r.ticker)}</b> <span class="m o">{html.escape(names[r.ticker])}</span></td>'
@@ -123,24 +142,78 @@ def changes_html(changes):
 
 
 def value_chart(mine, spy):
-    """Portfolio value against the same starting money in SPY, named at the line ends."""
-    fig = go.Figure()
-    for name, s, color, width in (("Same in SPY", spy, GREY, 1.5), ("You", mine, PINK, 3)):
-        fig.add_trace(go.Scatter(x=s.index, y=s, name=name, mode="lines",
-                                 line=dict(color=color, width=width),
-                                 hovertemplate="%{y:$,.0f}"))
-    span = max(mine.max(), spy.max()) - min(mine.min(), spy.min())
-    gap = (mine.iloc[-1] - spy.iloc[-1]) / span if span else 0
-    apart = 9 if abs(gap) < .07 else 0      # nudge labels that would overlap
-    for name, s, way in (("<b>You</b>", mine, 1 if gap >= 0 else -1), ("Same in SPY", spy, -1 if gap >= 0 else 1)):
-        fig.add_annotation(x=1, xref="paper", y=s.iloc[-1], text=name, showarrow=False,
-                           xanchor="left", xshift=8, yshift=apart * way)
-    long = (mine.index[-1] - mine.index[0]).days > 120
-    fig.update_layout(
-        height=360, margin=dict(l=56, r=92, t=8, b=40), showlegend=False, hovermode="x unified",
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        xaxis=dict(showgrid=False, nticks=6, tickangle=0, tickformat="%b<br>%Y" if long else "%b %-d",
-                   hoverformat="%b %-d, %Y"),
-        yaxis=dict(tickformat="$,.0f", nticks=5, zeroline=False, automargin=False),
-    )
-    return fig
+    """Portfolio value against the same starting money in SPY."""
+    return figures.lines([figures.you(mine), figures.market(spy, "Same in SPY")], "$,.0f", height=360)
+
+
+def plot(fig, key):
+    st.plotly_chart(fig, key=key, config={"displayModeBar": False})
+
+
+# ── Tables and bars ──────────────────────────────────────────────────────────
+def table_html(head, rows):
+    """rows are lists of trusted HTML cells. The first column is left-aligned."""
+    return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head)
+            + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+            + "</tbody></table></div>")
+
+
+def heat_html(head, rows):
+    """rows: (label, [(text, css colour, strength 0-1)])."""
+    return ('<div class="scroll"><table class="heat"><tr><th></th>' + "".join(f"<th>{h}</th>" for h in head) + "</tr>"
+            + "".join(f"<tr><th>{label}</th>" + "".join(
+                f'<td style="background:color-mix(in srgb, {color} {s * 100:.0f}%, transparent)">{text}</td>'
+                for text, color, s in cells) + "</tr>" for label, cells in rows) + "</table></div>")
+
+
+def monthly_html(table):
+    months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    return heat_html(months, [
+        (year, [("", "transparent", 0) if v != v else
+                (pct(v), "var(--up)" if v >= 0 else "var(--down)", min(abs(v) / .08, 1) * .6) for v in row])
+        for year, row in zip(table.index, table.to_numpy())])
+
+
+def correlation_html(corr):
+    return heat_html(corr.columns, [
+        (a, [("", "transparent", 0) if a == b else (f"{corr.loc[a, b]:.2f}".replace("-", "−"), "var(--accent)",
+                                                      max(corr.loc[a, b], 0) * .85) for b in corr.columns])
+        for a in corr.index])
+
+
+def shares_html(items):
+    """Plain bars for (name, share of the whole)."""
+    top = max(v for _, v in items) or 1
+    return "".join(f'<div class="bar wide"><span>{html.escape(k)}</span><div class="tr"><i style="left:0;width:{v / top * 100:.1f}%;'
+                   f'background:currentColor"></i></div><span>{pct(v, 0)}</span></div>' for k, v in items)
+
+
+def risk_html(weights, risk):
+    """Two bars per holding: share of the money, then share of the risk."""
+    top = max([*weights.values(), *risk.values()])
+    return "".join(
+        f'<div class="pair"><b>{html.escape(t)}</b><i style="width:{weights[t] / top * 100:.1f}%;background:currentColor"></i>'
+        f'<span>{pct(weights[t], 0)}</span><i style="width:{max(risk[t], 0) / top * 100:.1f}%;background:var(--accent)"></i>'
+        f"<span>{pct(risk[t], 0)}</span></div>" for t in sorted(risk, key=lambda t: -risk[t]))
+
+
+# ── Controls ─────────────────────────────────────────────────────────────────
+def metric_button(name, value, note, key, selected=False, on_click=None, args=()):
+    """A whole card or list row as one button. The CSS lays out its three parts."""
+    return st.button(f"{name} **{value}** :small[{note}]", key=key, width="stretch",
+                     type="primary" if selected else "secondary", on_click=on_click, args=args)
+
+
+def keep(key, default):
+    """Streamlit forgets a widget's value when its page isn't showing. Call this
+    just before the widget to bring the value back."""
+    ss = st.session_state
+    store = ss.setdefault("_kept", {})
+    if ss.get(key) is None:
+        ss[key] = store.get(key, default)
+    store[key] = ss[key]
+
+
+def keep_set(key, value):
+    st.session_state.setdefault("_kept", {})[key] = value
+    st.session_state.pop(key, None)

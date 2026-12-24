@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 
 from metrics import history
-from streamlit_app import market, overview, storage, ui
+from streamlit_app import links, market, mix, overview, storage, ui
 from streamlit_app import portfolio as pf
 from streamlit_app.views import editor, restore, welcome
 
@@ -63,11 +63,17 @@ def _split_prompts(p):
 
 
 # ── Changing the portfolio ───────────────────────────────────────────────────
+def commit(p, shares):
+    """Save new share counts. While a possible split is unanswered, the prices
+    from the last visit are kept so the question isn't lost."""
+    storage.put(pf.with_shares(p, shares) if st.session_state.get("suspects")
+                else editor.finished(shares, base=p))
+
+
 def _save_edit():
-    p, shares = storage.get(), dict(st.session_state[EDIT])
+    shares = dict(st.session_state[EDIT])
     editor.clear(EDIT)
-    suspects = st.session_state.get("suspects")
-    storage.put(pf.with_shares(p, shares) if suspects else editor.finished(shares, base=p))
+    commit(storage.get(), shares)
 
 
 @st.dialog("Edit holdings", width="large")
@@ -154,25 +160,37 @@ def page():
                                           label_visibility="collapsed") or "1Y"
         start = max(closes.index[0], closes.index[closes.index <= history.period_start(latest, period)].max()
                     if (closes.index <= history.period_start(latest, period)).any() else closes.index[0])
-        st.plotly_chart(ui.value_chart(*overview.compare(closes, shares, start)), key="value_chart",
-                        config={"displayModeBar": False})
+        ui.plot(ui.value_chart(*overview.compare(closes, shares, start)), "value_chart")
         if limited_by:
             st.caption(f"Starts {_day(closes.index[0])}, when prices for {', '.join(limited_by)} begin.")
     with insights:
         ui.heading("Insights")
         sectors = {t: market.listings()[t].sector for t in shares}
         found = overview.findings(closes, shares, sectors)
-        ui.show("".join(f'<div class="note"><b>{f.title}</b><span class="m">{f.html}</span></div>' for f in found)
-                or '<div class="note m">Nothing stands out right now.</div>')
+        for f in found:
+            ui.show(f'<div class="note"><b>{f.title}</b><span class="m">{f.html}</span></div>')
+            if f.trim and st.button(f"Try trimming {f.trim}", help="Opens the Workbench with it at half its size. Nothing is saved."):
+                weights = pf.weights(shares, prices)
+                mix.propose_weights(p, pf.shift_weight(weights, f.trim, weights[f.trim] / 2), prices)
+                links.go("workbench")
+        if not found:
+            ui.show('<div class="note m">Nothing stands out right now.</div>')
 
     span = f"since {_day(closes.index[0])}" if limited_by else "1 year"
     top = o.rows[0]
-    ui.show(ui.numbers_html([
-        (f"Return, {span}", ui.pct(o.ret), f"SPY {ui.pct(o.spy_ret)}"),
-        (f"Volatility, {span}", ui.pct(o.vol), f"SPY {ui.pct(o.spy_vol)}"),
-        (f"Max drawdown, {span}", ui.pct(o.drawdown), f"SPY {ui.pct(o.spy_drawdown)}"),
-        ("Largest holding", top.ticker, f"{ui.pct(top.weight, 0)} of your money"),
-    ]))
+    numbers = [
+        (f"Return, {span}", ui.pct(o.ret), f"SPY {ui.pct(o.spy_ret)}", "total_return"),
+        (f"Volatility, {span}", ui.pct(o.vol), f"SPY {ui.pct(o.spy_vol)}", "volatility"),
+        (f"Max drawdown, {span}", ui.pct(o.drawdown), f"SPY {ui.pct(o.spy_drawdown)}", "max_drawdown"),
+        ("Largest holding", top.ticker, f"{ui.pct(top.weight, 0)} of your money", "effective_positions"),
+    ]
+    for col, (name, value, note, metric) in zip(st.columns(4), numbers):
+        with col:
+            if ui.metric_button(name, value, note, f"card_home_{metric}"):
+                st.session_state["metric"] = metric
+                ui.keep_set("wb_view", "Portfolio metrics")
+                ui.keep_set("wb_period", "1Y")
+                links.go("workbench")
 
     table, change = st.columns([1.6, 1], gap="large")
     with table:

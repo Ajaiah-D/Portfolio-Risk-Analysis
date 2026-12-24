@@ -19,6 +19,7 @@ def ensure_database():
     status = data_access.sync()
     if status == "downloaded":
         st.cache_data.clear()
+        _load.clear()
     return status
 
 
@@ -29,7 +30,9 @@ class Listing:
     last_date: str
 
 
-@st.cache_data(ttl=TTL, show_spinner=False)
+# cache_resource hands back the same object. cache_data would copy all of it on
+# every call, and the pickers ask for hundreds of names. Treat it as read-only.
+@st.cache_resource(ttl=TTL, show_spinner=False)
 def _load():
     conn = sqlite3.connect(helpers.DB_PATH)
     last = dict(conn.execute("SELECT ticker, MAX(date) FROM daily_prices GROUP BY ticker"))

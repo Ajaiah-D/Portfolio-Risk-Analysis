@@ -43,6 +43,7 @@ class Overview:
 class Finding:
     title: str
     html: str
+    trim: str | None = None     # a ticker worth trying at half its size
 
 
 def _weights(closes, shares):
@@ -101,7 +102,7 @@ def findings(closes, shares, sector_map):
         t = max(risk, key=lambda x: risk[x] - w[x])
         if risk[t] - w[t] >= RISK_GAP:
             out.append(Finding(f"{t} carries more risk than its size",
-                               f"It is {w[t]:.0%} of your money and {risk[t]:.0%} of your risk."))
+                               f"It is {w[t]:.0%} of your money and {risk[t]:.0%} of your risk.", trim=t))
     corr = core.correlation_matrix(returns[list(w)])
     for item in insights.generate_insights(
         corr=corr, weights_map=w, sector_map=sector_map, returns_wide=returns, port_r=r,

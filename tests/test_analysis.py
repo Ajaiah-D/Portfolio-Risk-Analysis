@@ -56,7 +56,7 @@ def test_rolling_ends_on_the_plain_metric():
 
 def test_monthly_returns_multiply_to_the_total():
     t = analysis.monthly_returns(C["A"])
-    assert np.prod(1 + t.stack().to_numpy()) == pytest.approx(C["A"].iloc[-1] / C["A"].iloc[0])
+    assert np.nanprod(1 + t.to_numpy()) == pytest.approx(C["A"].iloc[-1] / C["A"].iloc[0])
 
 
 def test_asset_table_includes_spy_once():
