@@ -121,6 +121,17 @@ def histogram(r, cutoff):
     return fig
 
 
+def name_positions(points, near=.07):
+    """Which side of each point its name goes, so close points don't overlap."""
+    sides = ("middle right", "middle left", "bottom center", "top center")
+    scaled = (points - points.min()) / (points.max() - points.min()).replace(0, 1)
+    out = []
+    for i in range(len(scaled)):
+        close = [out[j] for j in range(i) if (scaled.iloc[i] - scaled.iloc[j]).abs().max() < near]
+        out.append(next((s for s in sides if s not in close), sides[0]))
+    return out
+
+
 def frontier(o):
     """Random mixes shaded by Sharpe ratio, with the ones that matter named."""
     s = o.cloud["sharpe"].fillna(o.cloud["sharpe"].min())
@@ -131,9 +142,9 @@ def frontier(o):
         hovertemplate="Return %{y:.1%}<br>Volatility %{x:.1%}<br>Sharpe %{customdata:.2f}<extra>Random mix</extra>"))
     fig.add_trace(go.Scatter(
         x=o.assets["vol"], y=o.assets["ret"], mode="markers+text", text=o.assets.index,
-        textposition="middle right", marker=dict(color=GREY, size=8),
+        textposition=name_positions(o.assets), marker=dict(color=GREY, size=8),
         hovertemplate="Return %{y:.1%}<br>Volatility %{x:.1%}<extra>%{text}</extra>"))
-    for name, p, symbol, away in (("Yours", o.current, "star", (34, 26)), ("Max Sharpe", o.max_sharpe, "triangle-up", (-52, -30)),
+    for name, p, symbol, away in (("Yours", o.current, "star", (-96, 4)), ("Max Sharpe", o.max_sharpe, "triangle-up", (-52, -30)),
                                   ("Min volatility", o.min_vol, "square", (-52, 30))):
         fig.add_trace(go.Scatter(
             x=[p["vol"]], y=[p["ret"]], mode="markers",

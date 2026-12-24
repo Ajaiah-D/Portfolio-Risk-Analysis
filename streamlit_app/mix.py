@@ -31,7 +31,9 @@ def propose_weights(p, weights, prices):
     """Put a suggested set of weights in as an unsaved change."""
     base = _covered(p, prices)
     value = pf.total_value(base, prices) or pf.TEMPLATE_VALUE
-    _begin(p, prices, pf.shares_for({t: w for t, w in weights.items() if t in prices}, value, prices))
+    known = {t: w for t, w in weights.items() if t in prices}
+    total = sum(known.values())
+    _begin(p, prices, pf.shares_for({t: w / total for t, w in known.items()}, value, prices))
 
 
 def get():

@@ -76,3 +76,9 @@ def test_a_shared_mix_without_a_portfolio():
     mix.open(None, PRICES)
     assert pf.total_value(mix.get(), PRICES) == pytest.approx(pf.TEMPLATE_VALUE)
     assert mix.changed() and mix.base() == {}
+
+
+def test_a_dropped_ticker_does_not_shrink_the_mix():
+    p = pf.Portfolio({"A": 10.0, "B": 5.0})
+    mix.propose_weights(p, {"A": .5, "GONE": .5}, PRICES)
+    assert pf.total_value(mix.get(), PRICES) == pytest.approx(200)
