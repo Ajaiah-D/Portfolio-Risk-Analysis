@@ -13,6 +13,10 @@ def _daily_returns(price_df):
     returns = wide.ffill().pct_change(fill_method=None).dropna(how="all")
     return returns
 
+def _ratio(top, bottom):
+    """NaN instead of infinity when the denominator is zero or missing."""
+    return float(top / bottom) if bottom and np.isfinite(bottom) else float("nan")
+
 #Per-asset metrics
 def sharpe_ratio(returns, risk_free_rate=0.0):
     excess = returns - risk_free_rate / TRADING_DAYS_PER_YEAR
@@ -21,10 +25,12 @@ def sharpe_ratio(returns, risk_free_rate=0.0):
     return ann_excess_return / ann_std
 
 def sortino_ratio(returns, risk_free_rate=0.0):
+    """Annual excess return over downside deviation. The deviation is the root
+    mean square of shortfalls below the risk-free rate, over every day, so days
+    above it count as zero rather than being dropped."""
     excess = returns - risk_free_rate / TRADING_DAYS_PER_YEAR
-    downside_std = returns[returns < 0].std() * np.sqrt(TRADING_DAYS_PER_YEAR)
-    ann_excess_return = excess.mean() * TRADING_DAYS_PER_YEAR
-    return ann_excess_return / downside_std
+    downside = np.sqrt((excess.clip(upper=0) ** 2).mean()) * np.sqrt(TRADING_DAYS_PER_YEAR)
+    return _ratio(excess.mean() * TRADING_DAYS_PER_YEAR, downside)
 
 def beta(asset_returns, benchmark_returns):
     # ddof=1 on both so covariance and variance use the same estimator
@@ -34,7 +40,7 @@ def beta(asset_returns, benchmark_returns):
 
 def max_drawdown(returns):
     cum = (1 + returns).cumprod()
-    peak = cum.cummax()
+    peak = cum.cummax().clip(lower=1.0)   # the starting value counts as a peak
     drawdown = (cum - peak) / peak
     return drawdown.min()
 

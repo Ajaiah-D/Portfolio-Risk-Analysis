@@ -144,7 +144,7 @@ All metrics are computed from daily percentage returns over the selected time wi
 | Metric | Approach | Note |
 |---|---|---|
 | Sharpe ratio | `(mean_excess_return × 252) / (std × √252)` | Annualised |
-| Sortino ratio | Same numerator; denominator uses downside std only (`returns < 0`) | Penalises downside vol only |
+| Sortino ratio | Same numerator; denominator is downside deviation, the root mean square of shortfalls below the risk-free rate over all days | Penalises downside only |
 | Beta | `cov(asset, benchmark) / var(benchmark)`, both ddof=1 | Benchmark is SPY |
 | Max Drawdown | Cumulative product of `(1 + r)`, peak-to-trough percentage | Also shown over time (underwater chart) |
 | VaR (5%) | 5th percentile of daily return distribution | Historical, not parametric |

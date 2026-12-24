@@ -180,7 +180,7 @@ card(
 card(
     "Sortino Ratio",
     "Performance",
-    "Similar to the Sharpe ratio, but it only penalises downward price swings, not upward ones. "
+    "Similar to the Sharpe ratio, but only days that fall short of the risk-free rate count as risk. "
     "The logic is that big gains aren't really 'risk', so why count them against you? "
     "Sortino tends to paint a more favourable picture than Sharpe for investments that occasionally spike upward.",
     "A stock that often surges but rarely crashes will score better on Sortino than Sharpe."
