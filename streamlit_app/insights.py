@@ -7,6 +7,7 @@ and reasoned about independently of the UI.
 import numpy as np
 import pandas as pd
 
+_FUNDS = "Other / ETF"      # no sector known, so never reported as one
 _LEVEL_ORDER = {"risk": 0, "warn": 1, "info": 2, "good": 3}
 
 
@@ -93,10 +94,11 @@ def generate_insights(
     buckets = {}
     for t, wt in zip(held, w_arr):
         s = sector_map.get(t)
-        s = s if (s and not pd.isna(s)) else "Other / ETF"
+        s = s if (s and not pd.isna(s)) else _FUNDS
         buckets[s] = buckets.get(s, 0.0) + float(wt)
-    if buckets:
-        top_sector, top_w = max(buckets.items(), key=lambda kv: kv[1])
+    sectors = {s: v for s, v in buckets.items() if s != _FUNDS}
+    if sectors:
+        top_sector, top_w = max(sectors.items(), key=lambda kv: kv[1])
         if top_w >= 0.50 and len(buckets) > 1:
             out.append({
                 "level": "risk", "tag": "Sector",
@@ -109,10 +111,10 @@ def generate_insights(
                 "text": (f"<b>{top_sector}</b> is your largest sector at <b>{top_w*100:.0f}%</b> "
                          f"of the portfolio. That is meaningful concentration worth watching."),
             })
-        elif len(buckets) >= 4:
+        elif len(sectors) >= 4:
             out.append({
                 "level": "good", "tag": "Sector",
-                "text": (f"Your money is spread across <b>{len(buckets)}</b> sectors with no single "
+                "text": (f"Your money is spread across <b>{len(sectors)}</b> sectors with no single "
                          f"sector above {top_w*100:.0f}%. A balanced footprint."),
             })
 

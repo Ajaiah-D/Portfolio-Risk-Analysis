@@ -4,13 +4,26 @@ moving it around. Pure Python, no Streamlit imports.
 import json
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from fractions import Fraction
 
 VERSION = 1
 MAX_HOLDINGS = 25
 SPLIT_TOLERANCE = 1.2      # dividends shift adjusted prices a little, splits a lot
 _TICKER = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+# Starting points offered to a new visitor: name -> (description, weights).
+TEMPLATES = {
+    "Broad market": ("Mostly the whole US market, with some gold", {"VTI": .85, "GLD": .15}),
+    "Lower volatility": ("Market fund, healthcare, energy and gold",
+                         {"VTI": .45, "JNJ": .20, "XOM": .10, "GLD": .25}),
+    "Tech heavy": ("Big tech, with higher volatility",
+                   {"AAPL": .30, "MSFT": .30, "NVDA": .25, "VTI": .15}),
+}
+TEMPLATE_VALUE = 10_000
+DEMO = {"AAPL": 20.0, "MSFT": 12.0, "JNJ": 15.0, "XOM": 25.0, "VTI": 30.0, "GLD": 10.0, "NVDA": 30.0}
 
 
 class PortfolioError(ValueError):
@@ -24,6 +37,16 @@ class Portfolio:
     risk_free: float = 0.05
     last_visit: str | None = None                    # price date seen at the last visit
     last_prices: dict = field(default_factory=dict)  # closes on that date
+
+
+# ── Changing a portfolio (always returns a new one) ──────────────────────────
+def with_shares(p, shares):
+    return replace(p, shares=dict(shares), cost={t: c for t, c in p.cost.items() if t in shares})
+
+
+def stamp(p, date, prices):
+    """Record today's visit, so the next one can say what changed since."""
+    return replace(p, last_visit=date, last_prices={t: prices[t] for t in p.shares if t in prices})
 
 
 # ── Weights and shares ───────────────────────────────────────────────────────
@@ -74,6 +97,13 @@ def split_suspects(saved_prices, current_prices_same_date):
         if ratio >= SPLIT_TOLERANCE or ratio <= 1 / SPLIT_TOLERANCE:
             out[t] = ratio
     return out
+
+
+def likely_split(ratio):
+    """The simple split nearest to a price ratio, as (share multiplier, name)."""
+    f = Fraction(max(ratio, 1 / ratio)).limit_denominator(4)
+    a, b = f.numerator, f.denominator
+    return (a / b, f"{a}-for-{b}") if ratio >= 1 else (b / a, f"{b}-for-{a}")
 
 
 # ── Saving, backup and restore ───────────────────────────────────────────────

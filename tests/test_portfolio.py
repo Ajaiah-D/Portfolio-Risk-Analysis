@@ -79,3 +79,29 @@ def test_broken_links_do_not_crash():
     assert pf.weights_from_params({}) == {}
     assert pf.weights_from_params({"t": "<b>"}) == {}
     assert pf.weights_from_params({"t": "A,B", "w": "x,1"}) == {"A": 0.5, "B": 0.5}
+
+
+# ── Visits, splits and starting points ───────────────────────────────────────
+def test_stamp_records_prices_for_held_tickers_only():
+    p = pf.Portfolio(shares={"AAPL": 2.0}, cost={"AAPL": 90.0}, risk_free=0.04)
+    s = pf.stamp(p, "2026-10-13", {"AAPL": 100.0, "SPY": 500.0})
+    assert (s.last_visit, s.last_prices) == ("2026-10-13", {"AAPL": 100.0})
+    assert (s.shares, s.cost, s.risk_free) == (p.shares, p.cost, 0.04)
+    assert p.last_visit is None                      # the original is unchanged
+
+
+def test_likely_split():
+    assert pf.likely_split(9.97) == (10.0, "10-for-1")
+    assert pf.likely_split(1.497) == (1.5, "3-for-2")
+    ratio, label = pf.likely_split(0.1002)
+    assert ratio == pytest.approx(0.1) and label == "1-for-10"
+
+
+def test_with_shares_keeps_only_costs_still_held():
+    p = pf.Portfolio(shares={"AAPL": 1.0, "KO": 1.0}, cost={"AAPL": 90.0, "KO": 50.0})
+    assert pf.with_shares(p, {"KO": 3.0}).cost == {"KO": 50.0}
+
+
+def test_templates_are_complete_mixes():
+    for name, (_, mix) in pf.TEMPLATES.items():
+        assert sum(mix.values()) == pytest.approx(1), name

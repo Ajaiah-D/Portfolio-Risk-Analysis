@@ -150,6 +150,19 @@ def sharpe_range(r, risk_free_rate=0.0):
     se = np.sqrt((1 + daily ** 2 / 2) / len(r)) * np.sqrt(TRADING_DAYS_PER_YEAR)
     return float(s - 1.96 * se), float(s + 1.96 * se)
 
+def risk_contributions(returns, weights_map):
+    """Each holding's share of portfolio variance. Adds to 1. A holding that
+    offsets the others can be negative."""
+    held = [t for t, w in weights_map.items() if w > 0 and t in returns.columns]
+    w = np.array([weights_map[t] for t in held], dtype=float)
+    w = w / w.sum()
+    marginal = np.atleast_2d(returns[held].cov().to_numpy()) @ w
+    variance = float(w @ marginal)
+    if not variance > 0:
+        return dict(zip(held, w.tolist()))
+    return dict(zip(held, (w * marginal / variance).tolist()))
+
+
 def average_correlation(corr, weights_map):
     """Average pairwise correlation, each pair weighted by the two holdings."""
     held = [t for t, w in weights_map.items() if w > 0 and t in corr.columns]
