@@ -90,18 +90,75 @@ def diversification_score(corr, weights_map):
     held = [t for t, w in weights_map.items() if w > 0 and t in corr.columns]
     if len(held) < 2:
         return 0.0
-    sub = corr.loc[held, held].values
     w = np.array([weights_map[t] for t in held], dtype=float)
-    w = w / w.sum()
-    pair_w = np.outer(w, w)
-    mask = ~np.eye(len(held), dtype=bool)
-    denom = pair_w[mask].sum()
-    avg_corr = float((pair_w[mask] * sub[mask]).sum() / denom) if denom > 0 else 1.0
+    avg_corr = average_correlation(corr, weights_map)
     # 0.8+ avg correlation -> no diversification benefit; 0 or below -> full marks
     corr_component = float(np.clip((0.8 - avg_corr) / 0.8, 0.0, 1.0))
     n_eff = effective_holdings(w)
     count_component = 1.0 - 1.0 / n_eff if n_eff > 0 else 0.0
     return round(100.0 * corr_component * count_component)
+
+#Whole-period metrics (r = portfolio daily returns, m = benchmark, same index)
+def total_return(r):
+    return float((1 + r).prod() - 1)
+
+def cagr(r):
+    return float((1 + total_return(r)) ** (TRADING_DAYS_PER_YEAR / len(r)) - 1)
+
+def win_rate(r):
+    return float((r > 0).mean())
+
+def alpha_jensen(r, m, risk_free_rate=0.0):
+    return float(annualized_return(r) - risk_free_rate
+                 - beta(r, m) * (annualized_return(m) - risk_free_rate))
+
+def up_capture(r, m):
+    return _ratio(r[m > 0].mean(), m[m > 0].mean())
+
+def down_capture(r, m):
+    return _ratio(r[m < 0].mean(), m[m < 0].mean())
+
+def r_squared(r, m):
+    return float(r.corr(m) ** 2)
+
+def tracking_error(r, m):
+    return float(annualized_volatility(r - m))
+
+def information_ratio(r, m):
+    return _ratio(annualized_return(r - m), tracking_error(r, m))
+
+def skewness(r):
+    return float(r.skew())
+
+def excess_kurtosis(r):
+    return float(r.kurt())
+
+def calmar_ratio(r):
+    return _ratio(cagr(r), -max_drawdown(r))
+
+def recovery_months(drawdown, annual_return):
+    """Months to regain the peak at a steady annual return, NaN if it never would."""
+    if drawdown >= 0 or drawdown <= -1 or annual_return <= 0:
+        return float("nan")
+    return float(np.log(1 / (1 + drawdown)) / np.log(1 + annual_return) * 12)
+
+def sharpe_range(r, risk_free_rate=0.0):
+    """Approximate 95% range for the annual Sharpe ratio (Lo 2002, assuming
+    independent daily returns)."""
+    s = sharpe_ratio(r, risk_free_rate)
+    daily = s / np.sqrt(TRADING_DAYS_PER_YEAR)
+    se = np.sqrt((1 + daily ** 2 / 2) / len(r)) * np.sqrt(TRADING_DAYS_PER_YEAR)
+    return float(s - 1.96 * se), float(s + 1.96 * se)
+
+def average_correlation(corr, weights_map):
+    """Average pairwise correlation, each pair weighted by the two holdings."""
+    held = [t for t, w in weights_map.items() if w > 0 and t in corr.columns]
+    if len(held) < 2:
+        return float("nan")
+    w = np.array([weights_map[t] for t in held], dtype=float)
+    pair_w = np.outer(w, w)
+    mask = ~np.eye(len(held), dtype=bool)
+    return float((pair_w[mask] * corr.loc[held, held].values[mask]).sum() / pair_w[mask].sum())
 
 def compute_asset_metrics(price_df, benchmark_ticker, risk_free_rate=0.0):
     returns = _daily_returns(price_df)
