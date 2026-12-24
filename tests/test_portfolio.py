@@ -93,6 +93,9 @@ def test_stamp_records_prices_for_held_tickers_only():
 def test_likely_split():
     assert pf.likely_split(9.97) == (10.0, "10-for-1")
     assert pf.likely_split(1.497) == (1.5, "3-for-2")
+    assert pf.likely_split(1.25) == (1.25, "5-for-4")
+    # dividends paid since then push the ratio off a whole number
+    assert pf.likely_split(10.2) == (10.0, "10-for-1")
     ratio, label = pf.likely_split(0.1002)
     assert ratio == pytest.approx(0.1) and label == "1-for-10"
 

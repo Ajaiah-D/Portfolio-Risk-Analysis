@@ -5,7 +5,6 @@ import json
 import math
 import re
 from dataclasses import dataclass, field, replace
-from fractions import Fraction
 
 VERSION = 1
 MAX_HOLDINGS = 25
@@ -101,8 +100,10 @@ def split_suspects(saved_prices, current_prices_same_date):
 
 def likely_split(ratio):
     """The simple split nearest to a price ratio, as (share multiplier, name)."""
-    f = Fraction(max(ratio, 1 / ratio)).limit_denominator(4)
-    a, b = f.numerator, f.denominator
+    size = max(ratio, 1 / ratio)
+    options = [(max(round(size * b), b + 1), b) for b in (1, 2, 3, 4)]
+    miss = lambda o: abs(o[0] / o[1] / size - 1)
+    a, b = next((o for o in options if miss(o) <= 0.03), min(options, key=miss))
     return (a / b, f"{a}-for-{b}") if ratio >= 1 else (b / a, f"{b}-for-{a}")
 
 
