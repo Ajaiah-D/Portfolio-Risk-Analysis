@@ -1,4 +1,6 @@
 """Home: value, what changed, what stands out, and the holdings themselves."""
+import html
+
 import pandas as pd
 import streamlit as st
 
@@ -111,6 +113,21 @@ def _actions(p):
 
 
 # ── The page ─────────────────────────────────────────────────────────────────
+def left_out(p, prices):
+    """Say which holdings have no current prices, and offer to remove them."""
+    missing = pf.not_covered(p.shares, prices)
+    if not missing:
+        return
+    known = market.listings()
+    why = [f"{t} (prices stopped {_day(known[t].last_date)})" if t in known else f"{t} (not in the price data)"
+           for t in missing]
+    with st.container(border=True, horizontal=True, vertical_alignment="center"):
+        ui.show(f"<b>Left out of every number here:</b> {html.escape(', '.join(why))}.")
+        if len(missing) < len(p.shares):
+            st.button(f"Remove {', '.join(missing)}", on_click=commit,
+                      args=(p, {t: n for t, n in p.shares.items() if t not in missing}))
+
+
 def _notices(p, prices):
     if storage.is_demo():
         with st.container(border=True, horizontal=True, vertical_alignment="center"):
@@ -118,12 +135,7 @@ def _notices(p, prices):
             st.button("Build my own", type="primary", on_click=storage.close_demo)
     elif not storage.can_save():
         st.warning("This browser isn't saving your portfolio. Download a backup before you close the page.")
-    left_out = pf.not_covered(p.shares, prices)
-    if left_out:
-        known = market.listings()
-        why = [f"{t} (prices stopped {_day(known[t].last_date)})" if t in known else f"{t} (not in the price data)"
-               for t in left_out]
-        st.warning(f"Left out of every number here: {', '.join(why)}.")
+    left_out(p, prices)
 
 
 def page():

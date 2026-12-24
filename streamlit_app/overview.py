@@ -106,7 +106,6 @@ def findings(closes, shares, sector_map):
     corr = core.correlation_matrix(returns[list(w)])
     for item in insights.generate_insights(
         corr=corr, weights_map=w, sector_map=sector_map, returns_wide=returns, port_r=r,
-        bench_r=returns[BENCHMARK], port_metrics={},
         div_score=core.diversification_score(corr, w),
     ):
         if item["tag"] in _TITLES:

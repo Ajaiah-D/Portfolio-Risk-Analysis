@@ -8,6 +8,7 @@ import streamlit as st
 
 from data import helpers
 from metrics import history
+from scripts.symbols import load_mutual_funds
 from streamlit_app import data_access
 
 STALE_DAYS = 7      # a ticker this far behind the newest date has stopped trading
@@ -63,6 +64,18 @@ def tradable():
 
 def name(ticker):
     return listings()[ticker].name if ticker in listings() else ticker
+
+
+def label(ticker):
+    """What the pickers show. The sector is there so typing one filters the list."""
+    x = listings()[ticker]
+    kind = x.sector or ("mutual fund" if ticker in _mutual_funds() else "fund")
+    return f"{ticker}, {x.name} ({kind})"
+
+
+@st.cache_resource(show_spinner=False)
+def _mutual_funds():
+    return load_mutual_funds()
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)

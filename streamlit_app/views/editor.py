@@ -5,10 +5,6 @@ from streamlit_app import market
 from streamlit_app import portfolio as pf
 
 
-def _label(t):
-    return f"{t}, {market.name(t)}"
-
-
 def _remove(key, ticker):
     st.session_state[key].pop(ticker, None)
 
@@ -18,8 +14,8 @@ def holdings(key):
     draft = st.session_state.setdefault(key, {})
     if len(draft) < pf.MAX_HOLDINGS:
         with st.form(f"{key}_add", clear_on_submit=True, border=False):
-            ticker = st.selectbox("Stock or fund", market.tradable(), index=None, format_func=_label,
-                                  placeholder="Type a ticker or company name")
+            ticker = st.selectbox("Stock or fund", market.tradable(), index=None, format_func=market.label,
+                                  placeholder="Type a ticker, company or sector")
             count = st.number_input("Shares", min_value=0.0, value=None, format="%.10g",
                                     placeholder="How many you own")
             if st.form_submit_button("Add holding"):
@@ -34,7 +30,7 @@ def holdings(key):
     for t in list(draft):
         st.session_state.setdefault(f"{key}_{t}", draft[t])
         with st.container(horizontal=True, vertical_alignment="bottom"):
-            n = st.number_input(f"{_label(t)} shares", min_value=0.0001, step=1.0,
+            n = st.number_input(f"{t}, {market.name(t)} shares", min_value=0.0001, step=1.0,
                                 format="%.10g", key=f"{key}_{t}")
             st.button("Remove", key=f"{key}_rm_{t}", on_click=_remove, args=(key, t))
         draft[t] = float(n)

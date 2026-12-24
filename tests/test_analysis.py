@@ -47,6 +47,12 @@ def test_drawdown_curve_bottoms_at_the_metric():
     assert analysis.drawdown(C["A"]).min() == pytest.approx(core.max_drawdown(r))
 
 
+def test_a_first_day_loss_counts_as_a_drawdown():
+    r = pd.Series([-.10, .05, .02], index=pd.bdate_range("2026-01-01", periods=3))
+    curve = analysis.drawdown(analysis.growth_of_one(r))
+    assert curve.min() == pytest.approx(-.10) == core.max_drawdown(r)
+
+
 def test_rolling_ends_on_the_plain_metric():
     r, m = C["A"].pct_change().dropna(), C["SPY"].pct_change().dropna()
     assert analysis.rolling_volatility(r, 63).iloc[-1] == pytest.approx(core.annualized_volatility(r[-63:]))

@@ -22,9 +22,18 @@ def share_url(weights, page_url):
     """The app's front page with this mix in the address."""
     parts = urlsplit(page_url or "")
     path = parts.path.rstrip("/")
-    for name in ("workbench", "home", "glossary"):
+    for name in ("workbench", "home", "Glossary"):
         path = path.removesuffix(f"/{name}")
     return urlunsplit((parts.scheme, parts.netloc, path + "/", urlencode(pf.share_params(weights)), ""))
+
+
+def _rate(text):
+    """The risk-free rate, in percent, that the first version put in its links."""
+    try:
+        rate = float(text)
+    except (TypeError, ValueError):
+        return None
+    return round(rate, 1) if 0 <= rate <= 10 else None
 
 
 def capture():
@@ -33,7 +42,7 @@ def capture():
     ss = st.session_state
     if "t" in st.query_params:
         ss["_incoming"] = (pf.weights_from_params(st.query_params.to_dict()),
-                           _PERIODS.get(st.query_params.get("h", "")))
+                           _PERIODS.get(st.query_params.get("h", "")), _rate(st.query_params.get("r")))
         st.query_params.clear()
     return "_incoming" in ss
 
@@ -43,7 +52,7 @@ def open_captured(p):
     is usable. Call once the visitor's own portfolio has been read."""
     from streamlit_app import ui
     ss = st.session_state
-    weights, period = ss.pop("_incoming")
+    weights, period, rate = ss.pop("_incoming")
     prices = market.prices_now({*weights, *(p.shares if p else {})})
     known = {t: w for t, w in weights.items() if t in prices}
     ss["_dropped"] = sorted(weights.keys() - known.keys())
@@ -51,6 +60,8 @@ def open_captured(p):
         return False
     if period:
         ui.keep_set("wb_period", period)
+    if rate is not None and p is None:      # never over the visitor's own saved rate
+        ui.keep_set("wb_rf", rate)
     mix.propose_weights(p, known, prices)
     ss["mix_is_shared"] = True
     return True

@@ -40,6 +40,11 @@ _CSS = """
 .bar { display: grid; grid-template-columns: 60px minmax(0,1fr) 84px; gap: 12px; align-items: center; padding: 6px 0; }
 .bar > span:last-child { text-align: right; }
 .tr { position: relative; height: 16px; } .tr i { position: absolute; top: 0; bottom: 0; border-radius: 1px; }
+.terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 0 40px; }
+.term { padding: 16px 0 20px; border-top: 1px solid var(--line); }
+.term h3 { font-size: 17px; font-weight: 600; margin: 0 0 4px; padding: 0; } .term .m { margin-top: 6px; }
+.term code { display: block; margin-top: 10px; padding: 8px 10px; font-size: 13px; color: inherit; white-space: pre-wrap;
+  background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 2px; }
 .scroll { overflow-x: auto; }
 .hd table.heat th, .hd table.heat td { padding: 7px 6px; font-size: 14px; text-align: center; border: 1px solid transparent; }
 .bar.wide { grid-template-columns: minmax(0,190px) minmax(0,1fr) 48px; }

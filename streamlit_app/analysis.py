@@ -43,6 +43,13 @@ def verdict(c):
 
 
 # ── Series for the charts ────────────────────────────────────────────────────
+def growth_of_one(r):
+    """What 1 becomes, starting the day before the first return so a first-day
+    loss still counts as a fall."""
+    start = pd.Series([1.0], index=[r.index[0] - pd.Timedelta(days=1)])
+    return pd.concat([start, (1 + r).cumprod()])
+
+
 def growth(values):
     return values / values.iloc[0] - 1
 

@@ -94,5 +94,5 @@ def test_funds_are_not_called_a_sector():
     out = insights.generate_insights(
         corr=r.corr(), weights_map={"VTI": .4, "GLD": .4, "JNJ": .2},
         sector_map={"JNJ": "Health Care"}, returns_wide=r, port_r=r.mean(axis=1),
-        bench_r=r["VTI"], port_metrics={}, div_score=80)
+        div_score=80)
     assert not [i for i in out if i["tag"] == "Sector"]

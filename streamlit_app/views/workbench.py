@@ -2,13 +2,13 @@
 import html
 from dataclasses import replace
 
-import pandas as pd
 import streamlit as st
 
 from metrics import core, history
-from streamlit_app import analysis, figures, links, market, mix, storage, ui
+from streamlit_app import analysis, figures, glossary, links, market, mix, storage, ui
 from streamlit_app import metric_catalog as mc
 from streamlit_app import portfolio as pf
+from streamlit_app.views import glossary as glossary_page
 from streamlit_app.views import home, welcome
 
 VIEWS = ["Portfolio metrics", "Asset metrics", "Optimizer", "Monte Carlo"]
@@ -59,13 +59,16 @@ def _mix_panel(p, prices):
                       on_click=mix.set_weight, args=(t, 0, prices))
     if len(weights) < pf.MAX_HOLDINGS:
         st.selectbox("Add a holding at 5%", [t for t in market.tradable() if t not in weights], index=None,
-                     key="wb_add", format_func=lambda t: f"{t}, {market.name(t)}",
-                     placeholder="Type a ticker or company name", on_change=_add)
+                     key="wb_add", format_func=market.label,
+                     placeholder="Type a ticker, company or sector", on_change=_add)
     if st.session_state.pop("mix_saved", False):
         st.success("Kept until you close the page." if storage.is_demo() else "Saved to your portfolio.")
-    with st.popover("Share this mix"):
-        st.write("Anyone with this link sees the tickers and percentages. It holds no share counts or dollar amounts.")
-        st.code(links.share_url(weights, st.context.url), language=None, wrap_lines=True)
+    with st.container(horizontal=True):
+        if len(weights) > 1:
+            st.button("Equal weights", on_click=mix.set_weights, args=(dict.fromkeys(weights, 1 / len(weights)), prices))
+        with st.popover("Share this mix"):
+            st.write("Anyone with this link sees the tickers and percentages. It holds no share counts or dollar amounts.")
+            st.code(links.share_url(weights, st.context.url), language=None, wrap_lines=True)
     st.caption("This is a record in the app only. Nothing here places a trade.")
 
 
@@ -133,6 +136,10 @@ def _metrics(c, was, closes, shares, window):
             _falls(closes, shares, c.value)
         with st.expander("How it is calculated"):
             st.code(metric.formula, language=None, wrap_lines=True)
+        term = glossary.for_metric(metric.key)
+        if st.button(f"{term} in the Glossary", type="tertiary", key="to_glossary"):
+            glossary_page.show(term)
+            links.go("glossary")
 
 
 def _lines(key, title, note, make, c, was, fmt, spy=None, zero=False, fill=False):
@@ -146,31 +153,25 @@ def _lines(key, title, note, make, c, was, fmt, spy=None, zero=False, fill=False
     ui.plot(figures.lines(series, fmt, zero=zero), key)
 
 
-def _values(r):
-    """Growth of 1, starting the day before the first return."""
-    start = pd.Series([1.0], index=[r.index[0] - pd.Timedelta(days=1)])
-    return pd.concat([start, (1 + r).cumprod()])
-
-
 def _market(c):
     return replace(c, r=c.m)
 
 
 def _grow(c, was, *_):
     def make(x):
-        return analysis.growth(_values(x.r))
+        return analysis.growth(analysis.growth_of_one(x.r))
     _lines("ch_grow", "Cumulative return", "Growth since the start of the period.", make, c, was, ".0%",
            figures.market(make(_market(c))), zero=True)
 
 
 def _relative(c, was, *_):
     _lines("ch_rel", "Relative return", "Above zero means ahead of SPY by that much since the start.",
-           lambda x: analysis.growth(_values(x.r)) - analysis.growth(_values(x.m)), c, was, ".0%", zero=True)
+           lambda x: analysis.growth(analysis.growth_of_one(x.r)) - analysis.growth(analysis.growth_of_one(x.m)), c, was, ".0%", zero=True)
 
 
 def _drawdown(c, was, *_):
     def make(x):
-        return analysis.drawdown(_values(x.r))
+        return analysis.drawdown(analysis.growth_of_one(x.r))
     _lines("ch_dd", "Drawdown", "Depth is how bad it got. Width is how long recovery took.", make, c, was, ".0%",
            figures.market(make(_market(c))), zero=True, fill=True)
 
@@ -337,6 +338,8 @@ def page():
         return
     if storage.is_demo():
         st.caption("Sample portfolio. Try anything. Nothing here is saved.")
+    if p:
+        home.left_out(p, prices)
     if st.session_state.get("_dropped"):
         st.warning(f"Left out of this mix, because there are no current prices: {', '.join(st.session_state['_dropped'])}.")
     if st.session_state.get("mix_is_shared") and mix.changed():
