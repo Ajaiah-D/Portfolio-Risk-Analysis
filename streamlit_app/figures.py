@@ -122,14 +122,16 @@ def histogram(r, cutoff):
 
 
 def name_positions(points, near=.07):
-    """Which side of each point its name goes, so close points don't overlap."""
-    sides = ("middle right", "middle left", "bottom center", "top center")
-    scaled = (points - points.min()) / (points.max() - points.min()).replace(0, 1)
-    out = []
-    for i in range(len(scaled)):
-        close = [out[j] for j in range(i) if (scaled.iloc[i] - scaled.iloc[j]).abs().max() < near]
-        out.append(next((s for s in sides if s not in close), sides[0]))
-    return out
+    """Which side of each point its name goes, so close points don't overlap.
+    In a tight group the highest point is named above and the rest beside or below."""
+    scaled = ((points - points.min()) / (points.max() - points.min()).replace(0, 1)).to_numpy()
+    out = {}
+    for i in np.argsort(-points["ret"].to_numpy(), kind="stable"):
+        close = [j for j in range(len(scaled)) if j != i and np.abs(scaled[i] - scaled[j]).max() < near]
+        sides = ("top center", "middle right", "middle left", "bottom center") if close else ("middle right",)
+        taken = {out.get(j) for j in close}
+        out[i] = next((s for s in sides if s not in taken), "middle right")
+    return [out[i] for i in range(len(scaled))]
 
 
 def frontier(o):
@@ -144,7 +146,7 @@ def frontier(o):
         x=o.assets["vol"], y=o.assets["ret"], mode="markers+text", text=o.assets.index,
         textposition=name_positions(o.assets), marker=dict(color=GREY, size=8),
         hovertemplate="Return %{y:.1%}<br>Volatility %{x:.1%}<extra>%{text}</extra>"))
-    for name, p, symbol, away in (("Yours", o.current, "star", (-96, 4)), ("Max Sharpe", o.max_sharpe, "triangle-up", (-52, -30)),
+    for name, p, symbol, away in (("Yours", o.current, "star", (-96, -24)), ("Max Sharpe", o.max_sharpe, "triangle-up", (-52, -30)),
                                   ("Min volatility", o.min_vol, "square", (-52, 30))):
         fig.add_trace(go.Scatter(
             x=[p["vol"]], y=[p["ret"]], mode="markers",

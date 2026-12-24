@@ -22,7 +22,7 @@ An interactive portfolio risk app built with Streamlit, deployed on Streamlit Co
 
 ![Workbench: sliders for each holding beside the metrics, with the saved mix for comparison](docs/images/workbench.png)
 
-- A slider per holding. Moving one rescales the others so the total stays the same. Every number then shows its value before and after, and nothing is saved until you choose to
+- A slider per holding. Moving one rescales the others so the total stays the same. Each portfolio metric then shows its value before and after, and nothing is saved until you choose to
 - **Portfolio metrics:** 22 metrics in four groups (return, risk, risk-adjusted return, diversification), each with a reading, an explanation, a chart and its formula
 - **Asset metrics:** monthly returns, and nine columns for every holding beside SPY
 - **Optimizer:** approximate max-Sharpe and min-volatility mixes, the weight shifts they imply, and an efficient frontier of 1,200 random mixes
